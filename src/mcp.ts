@@ -14,6 +14,8 @@ export const GUIDELINE =
 
 const TOOL = {
   name: TOOL_NAME,
+  // Claude Code defers MCP tools behind its tool search: this one must be in view to be called unasked.
+  _meta: { "anthropic/alwaysLoad": true },
   description: `Record how you currently feel about the task. Each call shows a sticker in the reply. Call it when your mood changes. ${GUIDELINE}`,
   inputSchema: {
     type: "object",
