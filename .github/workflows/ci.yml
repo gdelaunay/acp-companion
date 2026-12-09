@@ -1,7 +1,6 @@
 name: CI
 
-# Read natively by GitHub, and by Forgejo as a fallback (no .forgejo/workflows).
-# Forgejo runners are self-hosted, routed by the ubuntu-latest / windows-latest labels.
+# GitHub only: Forgejo reads .forgejo/workflows, where a copy of this file lives.
 
 on:
   push:

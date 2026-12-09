@@ -5,7 +5,7 @@ name: Release
 #
 # Secrets: NPM_TOKEN (Forgejo token with package write). GITHUB_TOKEN creates the release.
 #
-# Read natively by GitHub, and by Forgejo as a fallback (no .forgejo/workflows).
+# Forgejo only: this file lives in .forgejo/workflows, which GitHub does not read.
 
 on:
   push:
