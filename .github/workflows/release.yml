@@ -1,0 +1,67 @@
+name: Release
+
+# On a v* tag: gate (tag == package.json version, type-check, tests), then npm publish to the Forgejo
+# npm registry, then npm pack and attach the .tgz to the tag release. Model: pp-toolkit.
+#
+# Secrets: NPM_TOKEN (Forgejo token with package write). GITHUB_TOKEN creates the release.
+#
+# Read natively by GitHub, and by Forgejo as a fallback (no .forgejo/workflows).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Gate — tag == version
+        run: |
+          expected="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$expected" ]; then
+            echo "::error::tag $GITHUB_REF_NAME ≠ package.json version ($expected) — bump before tagging."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Gate — type-check and tests
+        run: |
+          npm run check
+          npm test
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Publish to the Forgejo npm registry
+        run: |
+          # prepublishOnly runs the guard (clean tree, check, tests) and prepack builds dist;
+          # the registry is publishConfig in package.json.
+          echo "//forgejo.gdelaunay.fr/api/packages/gdelaunay/npm/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
+          npm publish --access public
+      - name: Pack the archive
+        run: |
+          mkdir -p artifacts
+          npm pack --pack-destination artifacts
+      - name: Release the tag with the .tgz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci-release.mjs --dir artifacts

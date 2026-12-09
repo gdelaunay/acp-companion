@@ -1,10 +1,16 @@
 {
-  "name": "acp-companion",
+  "name": "@gdelaunay/acp-companion",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "ACP extension (intercept): a pixel-art sticker and a one-line mood in the reply, chosen by the model, for every agent",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://forgejo.gdelaunay.fr/gdelaunay/acp-companion.git"
+  },
+  "publishConfig": {
+    "registry": "https://forgejo.gdelaunay.fr/api/packages/gdelaunay/npm/"
+  },
   "bin": {
     "acp-companion": "dist/main.js"
   },
@@ -20,6 +26,7 @@
     "start": "node src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build",
+    "prepublishOnly": "node scripts/prepublish.mjs",
     "test": "node --test \"test/*.test.ts\"",
     "check": "tsc"
   },

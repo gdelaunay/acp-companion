@@ -47,6 +47,15 @@ npm test        # unit tests, plus a contract test that plays the client on both
 npm run check   # type-check
 ```
 
+To install the packaged build instead:
+
+```bash
+npm config set "@gdelaunay:registry" https://forgejo.gdelaunay.fr/api/packages/gdelaunay/npm/
+npm install -g @gdelaunay/acp-companion
+```
+
+Each `v*` release also attaches the `.tgz` (`gdelaunay-acp-companion-<version>.tgz`), installable without the registry.
+
 The client launches `node src/main.ts` (or `acp-companion` once installed) with `ACP_EXTENSION_AGENT_PORT` set (spec §6.2). Manifest: `acp-extension.json`.
 
 ## License
