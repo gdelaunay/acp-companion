@@ -1,5 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/gdelaunay/acp-extensions/main/acp-extension.schema.json",
-  "id": "acp-companion",
+  "id": "fr.gdelaunay.acp-companion",
   "level": "intercept"
 }
