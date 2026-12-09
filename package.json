@@ -1,0 +1,30 @@
+{
+  "name": "acp-companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ACP extension (intercept): a pixel-art sticker and a one-line mood in the reply, chosen by the model, for every agent",
+  "license": "MIT",
+  "bin": {
+    "acp-companion": "dist/main.js"
+  },
+  "files": [
+    "dist",
+    "stickers",
+    "acp-extension.json"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
