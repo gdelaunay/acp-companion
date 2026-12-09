@@ -258,6 +258,29 @@ test("session/resume keeps counting turns from the record", () => {
   assert.equal(resumed.store.load("test-agent", SID).stickers[0]!.turn, 2);
 });
 
+test("session/fork is a new session that starts with its source's stickers", () => {
+  const { companion, store, init, newSession, prompt, setMood, roundTrip } = setup();
+  init({ sessionCapabilities: { systemPrompt: {} } });
+  newSession();
+  const end = prompt();
+  setMood("focus");
+  end();
+
+  const { sent } = roundTrip("session/fork", { sessionId: SID, cwd: "/", mcpServers: [] }, { sessionId: "fork-1" });
+  assert.equal(sent.params.mcpServers.at(-1).name, "acp-companion");
+  assert.match(sent.params.systemPrompt.content[0].text, /set_mood/);
+  assert.deepEqual(store.load("test-agent", "fork-1").stickers.map((s) => s.mood), ["focus"]);
+
+  const forkToken = sent.params.mcpServers.at(-1).args[2];
+  const req = { jsonrpc: "2.0" as const, id: 900, method: "session/prompt", params: { sessionId: "fork-1", prompt: [] } };
+  companion.fromClient(req);
+  assert.match(companion.setMood(forkToken, { mood: "proud" }), /recorded: proud/);
+  companion.fromAgent({ jsonrpc: "2.0", id: 900, result: { stopReason: "end_turn" } });
+  const fork = store.load("test-agent", "fork-1");
+  assert.deepEqual(fork.stickers.map((s) => [s.mood, s.turn]), [["focus", 0], ["proud", 1]]);
+  assert.equal(store.load("test-agent", SID).stickers.length, 1, "the source is untouched");
+});
+
 test("only our own set_mood: other servers' tools keep their card and their permission", () => {
   const { companion, init, newSession, prompt, agent } = setup();
   init();

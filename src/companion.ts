@@ -98,7 +98,8 @@ export class Companion {
       const token = this.agent.stdioMcp ? randomUUID() : undefined;
       if (token) out.toAgent = [this.inject(message, token)];
       this.track(message, { method, sessionId: params.sessionId, token, replays });
-      if (method !== "session/new" && typeof params.sessionId === "string") {
+      const reattaches = method !== "session/new" && method !== "session/fork";
+      if (reattaches && typeof params.sessionId === "string") {
         if (token) this.tokens.set(token, params.sessionId);
         this.attach(params.sessionId, replays);
       }
@@ -162,8 +163,8 @@ export class Companion {
     return { ...message, params };
   }
 
-  private open(sessionId: string): Session {
-    const record = this.options.store.load(this.agent.name, sessionId);
+  private open(sessionId: string, from = sessionId): Session {
+    const record = this.options.store.load(this.agent.name, from);
     const session: Session = {
       id: sessionId,
       turn: record.turns - 1,
@@ -175,6 +176,7 @@ export class Companion {
       userMessages: new Set(),
     };
     this.sessions.set(sessionId, session);
+    if (from !== sessionId) this.save(session);
     return session;
   }
 
@@ -199,9 +201,12 @@ export class Companion {
         if (this.dialect && !this.agent.stdioMcp) console.error("acp-companion: the agent takes no stdio MCP server, no stickers");
         break;
       case "session/new":
+      case "session/fork":
         if (typeof result?.sessionId === "string") {
           if (request.token) this.tokens.set(request.token, result.sessionId);
-          this.open(result.sessionId).model = modelOf(result);
+          // A fork starts with its source's history, so with its stickers.
+          const from = request.method === "session/fork" ? request.sessionId : undefined;
+          this.open(result.sessionId, from).model = modelOf(result);
         }
         break;
       case "session/load":

@@ -38,7 +38,7 @@ export const V1: Dialect = {
   turnsBy: "prompt",
   upsertsToolCalls: false,
   mcpServer: (name, command, args) => ({ name, command, args, env: [] }),
-  lifecycle: ["session/new", "session/load", "session/resume"],
+  lifecycle: ["session/new", "session/fork", "session/load", "session/resume"],
   replays: (method) => method === "session/load",
   agentMessage: (text) => ({ sessionUpdate: "agent_message_chunk", content: { type: "text", text } }),
   permissionToolCall: (params) => params?.toolCall,
@@ -53,7 +53,7 @@ export const V2: Dialect = {
   turnsBy: "state",
   upsertsToolCalls: true,
   mcpServer: (name, command, args) => ({ type: "stdio", name, command, args }),
-  lifecycle: ["session/new", "session/resume"],
+  lifecycle: ["session/new", "session/fork", "session/resume"],
   replays: (method, params) => method === "session/resume" && params?.replayFrom?.type === "start",
   // Message ids are required in v2; one whole-message upsert per sticker keeps it at its place.
   agentMessage: (text) => ({
