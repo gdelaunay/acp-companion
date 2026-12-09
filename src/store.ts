@@ -23,6 +23,8 @@ export interface SessionRecord {
 
 export class Store {
   private readonly dir: string;
+  /** Records to write, by file: written once the current message is relayed, kept on failure. */
+  private readonly unsaved = new Map<string, SessionRecord>();
 
   constructor(home: string) {
     this.dir = join(home, "sessions");
@@ -34,6 +36,7 @@ export class Store {
   }
 
   load(agent: string | undefined, sessionId: string): SessionRecord {
+    this.flush();
     try {
       const data = JSON.parse(readFileSync(this.file(agent, sessionId), "utf8"));
       const stickers = Array.isArray(data.stickers) ? data.stickers.filter(isPlaced) : [];
@@ -44,14 +47,23 @@ export class Store {
   }
 
   save(agent: string | undefined, sessionId: string, record: SessionRecord): void {
-    try {
-      const file = this.file(agent, sessionId);
-      mkdirSync(dirname(file), { recursive: true });
-      const tmp = `${file}.${process.pid}.tmp`; // synchronous writes: one at a time per process
-      writeFileSync(tmp, JSON.stringify(record));
-      renameSync(tmp, file);
-    } catch (error) {
-      console.error(`acp-companion: could not save session ${sessionId}:`, error);
+    if (this.unsaved.size === 0) setImmediate(() => this.flush());
+    this.unsaved.set(this.file(agent, sessionId), record);
+  }
+
+  /** Writes what is unsaved. Also call it before exiting. */
+  flush(): void {
+    for (const [file, record] of this.unsaved) {
+      try {
+        mkdirSync(dirname(file), { recursive: true });
+        const tmp = `${file}.${process.pid}.tmp`; // synchronous writes: one at a time per process
+        writeFileSync(tmp, JSON.stringify(record));
+        renameSync(tmp, file);
+        this.unsaved.delete(file);
+      } catch (error) {
+        // Kept for the next write (Windows: the file may be briefly locked, by an antivirus…).
+        console.error(`acp-companion: could not save ${file}:`, error);
+      }
     }
   }
 }

@@ -28,11 +28,13 @@ const endpoint = process.env.ACP_COMPANION_MCP_ENDPOINT
 process.on("exit", () => endpoint.dispose());
 const mcpEndpoint = endpoint.path;
 
+const store = new Store(process.env.ACP_COMPANION_HOME || join(homedir(), ".acp-companion"));
+process.on("exit", () => store.flush());
 const companion = new Companion({
   emit: process.env.ACP_COMPANION_EMIT === "end" ? "end" : "each",
   showTool: process.env.ACP_COMPANION_SHOW_TOOL === "1",
   stickerSet: process.env.ACP_COMPANION_SET || undefined,
-  store: new Store(process.env.ACP_COMPANION_HOME || join(homedir(), ".acp-companion")),
+  store,
   mcpServer: (token) => ({ command: process.execPath, args: [bridge, mcpEndpoint, token] }),
 });
 
