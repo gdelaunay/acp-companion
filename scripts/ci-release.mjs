@@ -10,8 +10,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-const PACKAGE = '@gdelaunay/acp-companion'
-const REGISTRY = 'https://forgejo.gdelaunay.fr/api/packages/gdelaunay/npm/'
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const PACKAGE = pkg.name
+const REGISTRY = pkg.publishConfig.registry
 
 const arg = (name) => {
   const i = process.argv.indexOf(name)
@@ -41,7 +42,7 @@ const body = [
   `\`${PACKAGE}\` version \`${version}\`.`,
   '',
   '```bash',
-  `npm config set "@gdelaunay:registry" ${REGISTRY}`,
+  `npm config set "${PACKAGE.split('/')[0]}:registry" ${REGISTRY}`,
   `npm install -g ${PACKAGE}@${version}`,
   '```',
   '',
@@ -82,7 +83,8 @@ for (const asset of Array.isArray(existing) ? existing : []) {
   const path = github
     ? `/repos/${repo}/releases/assets/${asset.id}`
     : `/repos/${repo}/releases/${release.id}/assets/${asset.id}`
-  await api(path, { method: 'DELETE' })
+  const deleted = await api(path, { method: 'DELETE' })
+  if (!deleted.ok) throw new Error(`Delete ${asset.name}: ${deleted.status} ${await deleted.text()}`)
   console.log(`Existing asset ${asset.name} deleted (re-run).`)
 }
 
@@ -100,5 +102,5 @@ for (const name of files) {
     upload = await api(`/repos/${repo}/releases/${release.id}/assets`, { method: 'POST', body: form })
   }
   if (!upload.ok) throw new Error(`Upload ${name}: ${upload.status} ${await upload.text()}`)
-  console.log(`✓ ${name} (${bytes.length} bytes) attached to ${tag}.`)
+  console.log(`${name} (${bytes.length} bytes) attached to ${tag}.`)
 }
