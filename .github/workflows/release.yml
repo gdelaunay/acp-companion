@@ -1,0 +1,39 @@
+name: Release
+
+# GitHub only (Forgejo reads .forgejo/workflows): on a v* tag, reached through the push mirror, attach
+# the packed .tgz to the tag release. The ACP registry installs that archive with npm.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json ($version): bump before tagging."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: mkdir -p artifacts && npm pack --pack-destination artifacts
+      - name: Attach to the tag release
+        run: node scripts/ci-release.mjs --dir artifacts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
