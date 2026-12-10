@@ -1,6 +1,6 @@
 {
   "name": "@gdelaunay/acp-companion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "ACP extension (intercept): a pixel-art sticker and a one-line mood in the reply, chosen by the model, for every agent",
   "license": "MIT",
