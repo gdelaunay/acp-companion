@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/gdelaunay/acp-extensions/main/acp-extension.schema.json",
   "id": "fr.gdelaunay.acp-companion",
   "level": "intercept",
-  "name": "ACP Companion",
+  "name": "Companion",
   "description": "A pixel-art sticker and a one-line mood in the reply, chosen by the model, for every agent",
   "version": "0.1.1"
 }
